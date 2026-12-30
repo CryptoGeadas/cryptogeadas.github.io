@@ -44,6 +44,20 @@ async function previewScanner(el) {
   ).join("");
 }
 
+async function previewRails(el) {
+  const data = await getJSON("/stablecoin-rails-monitor/data/latest.json");
+  const rows = (data?.rails || [])
+    .filter((r) => Number.isFinite(r.cost?.usd))
+    .sort((a, b) => a.cost.usd - b.cost.usd)
+    .slice(0, 3);
+  if (!rows.length) return; // no data: the card keeps its dashes
+  const usd = (v) => `$${v.toFixed(v < 0.01 ? 4 : v < 1 ? 3 : 2)}`;
+  const head = el.querySelector(".pv-h").outerHTML;
+  el.innerHTML = head + rows.map((r) =>
+    `<div class="pv-r"><span class="nm">${esc(r.chain)} · ${esc(r.coin)}</span><span class="v">${usd(r.cost.usd)}</span><span class="dot-live"></span></div>`
+  ).join("");
+}
+
 async function previewRWA(el) {
   const rwa = await getJSON("/tokenized-rwa-tracker/data/latest.json");
   const funds = rwa?.mainStage || [];
@@ -121,3 +135,4 @@ initReveal();
 initCountUp();
 const s =$('[data-preview="scanner"]'); if (s) previewScanner(s);
 const r = $('[data-preview="rwa"]'); if (r) previewRWA(r);
+const rl = $('[data-preview="rails"]'); if (rl) previewRails(rl);
