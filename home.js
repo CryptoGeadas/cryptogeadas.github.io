@@ -44,6 +44,18 @@ async function previewScanner(el) {
   ).join("");
 }
 
+// Same digits as the Rails Monitor's own usd() (its site/render.js), so a rail shows the same
+// figure here and on the tool: a cost that is not 0 never shows as $0.0000, and the shown price
+// stays on the same side of its band lines ($0.01, $1).
+const RAIL_LINES = [0.01, 1];
+const railSide = (v) => RAIL_LINES.map((l) => (v < l ? -1 : v > l ? 1 : 0)).join();
+function railUsd(x) {
+  if (!(x > 0)) return "$" + x.toFixed(2); // 0 would make log10 -Infinity and toFixed throw
+  let d = x >= 1 ? 2 : x >= 0.01 ? 3 : x >= 0.0001 ? 4 : Math.max(4, 1 - Math.floor(Math.log10(x)));
+  while (d < 8 && railSide(Number(x.toFixed(d))) !== railSide(x)) d++;
+  return "$" + x.toFixed(d);
+}
+
 async function previewRails(el) {
   const data = await getJSON("/stablecoin-rails-monitor/data/latest.json");
   const rows = (data?.rails || [])
@@ -51,10 +63,9 @@ async function previewRails(el) {
     .sort((a, b) => a.cost.usd - b.cost.usd)
     .slice(0, 3);
   if (!rows.length) return; // no data: the card keeps its dashes
-  const usd = (v) => `$${v.toFixed(v < 0.01 ? 4 : v < 1 ? 3 : 2)}`;
   const head = el.querySelector(".pv-h").outerHTML;
   el.innerHTML = head + rows.map((r) =>
-    `<div class="pv-r"><span class="nm">${esc(r.chain)} · ${esc(r.coin)}</span><span class="v">${usd(r.cost.usd)}</span><span class="dot-live"></span></div>`
+    `<div class="pv-r"><span class="nm">${esc(r.chain)} · ${esc(r.coin)}</span><span class="v">${railUsd(r.cost.usd)}</span><span class="dot-live"></span></div>`
   ).join("");
 }
 
